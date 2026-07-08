@@ -1,0 +1,6 @@
+"service_id","service_name","monthly_rental","category"
+"VAS_CRIC_ZONE","Live Cric-Zone score streaming feed","45.00","ENTERTAINMENT"
+"VAS_IDD_PACK","Global IDD international calling gateway","150.00","UTILITY"
+"VAS_MED_CALL","Doc990 priority medical channeling portal","100.00","UTILITY"
+"VAS_NEWS_SMS","Daily breaking news alerts via SMS","30.00","CONTENT"
+"VAS_RING_ZONE","Dialog Ring-In Tone Backing Music","50.00","ENTERTAINMENT"

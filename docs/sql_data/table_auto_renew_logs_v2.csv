@@ -1,0 +1,2 @@
+"log_id","phone","attempted_pkg_id","attempted_at","failure_reason"
+"1","0777123456","BLASTER_1249","2026-07-01 00:00:05","INSUFFICIENT_WALLET_BALANCE: Background loop attempted automatic renewal for Unlimited Blaster 1249. Execution failed. Required amount: Rs.1249.00, Available balance stored: Rs.45.50."
