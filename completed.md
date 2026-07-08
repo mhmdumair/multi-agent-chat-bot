@@ -17,3 +17,4 @@
 ## Testing & QA Results
 - [x] Tested router logic via `tests/test_router.py`. Accurately routed test prompts to `BILLING`, `PAYMENT`, and `GENERAL`.
 - [x] Tested general agent logic via `tests/test_general.py`. Successfully responded to greetings and politely refused to answer unrelated queries (like writing Python scripts or answering geography questions).
+- [x] Tested general agent logic via `tests/test_general.py`. Successfully responded to greetings and politely refused to answer unrelated queries. (Output verified: Blocked geography and coding queries).
