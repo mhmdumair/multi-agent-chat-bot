@@ -18,3 +18,11 @@
 - [x] Tested router logic via `tests/test_router.py`. Accurately routed test prompts to `BILLING`, `PAYMENT`, and `GENERAL`.
 - [x] Tested general agent logic via `tests/test_general.py`. Successfully responded to greetings and politely refused to answer unrelated queries (like writing Python scripts or answering geography questions).
 - [x] Tested general agent logic via `tests/test_general.py`. Successfully responded to greetings and politely refused to answer unrelated queries. (Output verified: Blocked geography and coding queries).
+
+## Phase 4: Session Management & Security Authentication
+- [x] Wrote `ANTI_INJECTION_RULES` into all prompts to prevent prompt leaking and out-of-scope behavior.
+- [x] Created `core/session.py` handling in-memory volatile dictionary-based session storage with 5-minute timeout tracking.
+- [x] Implemented identity database verification (`verify_customer_identity`) in `tools/billing_tools.py`.
+- [x] Built an Auth Extractor (`agents/auth_agent.py`) that uses a strict JSON schema to intelligently pull a phone and NIC from user inputs.
+- [x] Upgraded `agents/orchestrator.py` to act as a master security gatekeeper. Blocks all unauthenticated `BILLING` and `PAYMENT` queries until identity verification passes.
+- [x] Tested authentication and timeout logic via `tests/test_session.py`. (Output verified: successfully blocked unauthenticated queries, successfully verified valid credentials, and successfully expired session upon simulated 6-minute inactivity).
