@@ -4,7 +4,6 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from agents.general_agent import handle_general_query
-from agents.auth_agent import extract_credentials
 from agents.billing_agent import handle_billing_query
 from agents.payment_agent import handle_payment_query
 from core.session import session_store
