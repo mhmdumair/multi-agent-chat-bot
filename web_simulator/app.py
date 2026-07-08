@@ -58,11 +58,10 @@ def topup():
 def api_topup():
     data = request.json
     phone = data.get("phone")
-    nic = data.get("nic")
     amount_str = data.get("amount")
     
-    if not phone or not nic or not amount_str:
-        return jsonify({"success": False, "message": "All fields are required."})
+    if not phone or not amount_str:
+        return jsonify({"success": False, "message": "Phone number and amount are required."})
         
     try:
         amount = float(amount_str)
@@ -75,12 +74,12 @@ def api_topup():
             
         cursor = conn.cursor(dictionary=True)
         
-        # Verify identity
-        cursor.execute("SELECT nic, wallet_balance FROM connections WHERE phone = %s", (phone,))
+        # Verify connection exists
+        cursor.execute("SELECT wallet_balance FROM connections WHERE phone = %s", (phone,))
         result = cursor.fetchone()
         
-        if not result or str(result['nic']).strip().lower() != str(nic).strip().lower():
-            return jsonify({"success": False, "message": "Invalid Phone Number or NIC."})
+        if not result:
+            return jsonify({"success": False, "message": "Invalid Phone Number."})
             
         # Update wallet balance
         current_balance = float(result['wallet_balance'])

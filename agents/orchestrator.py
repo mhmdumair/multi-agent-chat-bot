@@ -14,6 +14,9 @@ from core.logger import get_logger
 
 logger = get_logger("orchestrator")
 
+def append_attribution(response: str, agent_name: str) -> str:
+    return f'{response}<br><br><small style="color: #94A3B8; font-size: 0.75rem;">⚡ Handled by: {agent_name}</small>'
+
 def execute_agent_turn(user_text: str, session_id: str = "local_user") -> str:
     """
     The main kernel for processing user input. 
@@ -63,11 +66,13 @@ def execute_agent_turn(user_text: str, session_id: str = "local_user") -> str:
                         intent = route_intent(pending_query)
                         if intent == "BILLING":
                             agent_response = handle_billing_query(pending_query, current_phone, session_id)
+                            agent_response = append_attribution(agent_response, "Billing Agent")
                             session_store.add_to_history(session_id, "user", pending_query)
                             session_store.add_to_history(session_id, "ai", agent_response)
                             return f"Thank you. Your identity is verified for phone number {current_phone}.\n\n{agent_response}"
                         elif intent == "PAYMENT":
                             agent_response = handle_payment_query(pending_query, current_phone, session_id)
+                            agent_response = append_attribution(agent_response, "Payment Agent")
                             session_store.add_to_history(session_id, "user", pending_query)
                             session_store.add_to_history(session_id, "ai", agent_response)
                             return f"Thank you. Your identity is verified for phone number {current_phone}.\n\n{agent_response}"
@@ -92,6 +97,7 @@ def execute_agent_turn(user_text: str, session_id: str = "local_user") -> str:
     if intent == "GENERAL":
         session_store.update_activity(session_id)
         response = handle_general_query(user_text, session_id)
+        response = append_attribution(response, "General Inquiry Agent")
         session_store.add_to_history(session_id, "user", user_text)
         session_store.add_to_history(session_id, "ai", response)
         return response
@@ -107,8 +113,10 @@ def execute_agent_turn(user_text: str, session_id: str = "local_user") -> str:
         session_store.update_activity(session_id)
         if intent == "BILLING":
             response = handle_billing_query(user_text, session['phone'], session_id)
+            response = append_attribution(response, "Billing Agent")
         elif intent == "PAYMENT":
             response = handle_payment_query(user_text, session['phone'], session_id)
+            response = append_attribution(response, "Payment Agent")
             
         session_store.add_to_history(session_id, "user", user_text)
         session_store.add_to_history(session_id, "ai", response)

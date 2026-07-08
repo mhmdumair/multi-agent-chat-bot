@@ -182,11 +182,6 @@
             <label for="phone">Phone Number</label>
             <input type="text" id="phone" placeholder="e.g. 0777123456" autocomplete="off">
         </div>
-        
-        <div class="form-group">
-            <label for="nic">National Identity Card (NIC)</label>
-            <input type="text" id="nic" placeholder="e.g. 999999999V" autocomplete="off">
-        </div>
 
         <div class="form-group">
             <label for="amount">Reload Amount (Rs.)</label>
@@ -201,12 +196,11 @@
     <script>
         async function processTopup() {
             const phone = document.getElementById('phone').value.trim();
-            const nic = document.getElementById('nic').value.trim();
             const amount = document.getElementById('amount').value.trim();
             const alertBox = document.getElementById('alert-box');
             const submitBtn = document.getElementById('submit-btn');
 
-            if (!phone || !nic || !amount) {
+            if (!phone || !amount) {
                 showAlert('error', 'All fields are required.');
                 return;
             }
@@ -219,7 +213,7 @@
                 const response = await fetch('/api/topup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone, nic, amount })
+                    body: JSON.stringify({ phone, amount })
                 });
                 
                 const data = await response.json();

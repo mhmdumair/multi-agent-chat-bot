@@ -3,7 +3,7 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 from core.prompts import PAYMENT_PROMPT
-from tools.payment_tools import pay_off_loan, activate_package
+from tools.payment_tools import pay_off_loan, activate_package, activate_package_on_loan
 from tools.general_tools import get_full_catalog
 from core.session import session_store
 from core.logger import get_logger
@@ -31,13 +31,17 @@ def handle_payment_query(user_text: str, phone: str, session_id: str = "local_us
             """Activates a specific package for the user, deducting the price from their wallet. pkg_id is exactly the string ID of the package."""
             return activate_package(phone, pkg_id)
             
+        def tool_activate_package_on_loan(pkg_id: str) -> str:
+            """Activates a package on an emergency loan. Use this ONLY if the user has insufficient wallet balance AND agreed to take a loan."""
+            return activate_package_on_loan(phone, pkg_id)
+            
         # Using chat session because it natively handles automatic function execution round-trips
         chat = client.chats.create(
             model='gemini-2.5-flash',
             config=types.GenerateContentConfig(
                 system_instruction=PAYMENT_PROMPT,
                 temperature=0.0,
-                tools=[tool_pay_off_loan, tool_activate_package]
+                tools=[tool_pay_off_loan, tool_activate_package, tool_activate_package_on_loan]
             )
         )
         

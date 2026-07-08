@@ -91,6 +91,8 @@
             cursor: pointer;
             transition: background 0.2s ease, transform 0.1s ease;
             box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+            margin-right: 4px;
+            flex-shrink: 0;
         }
 
         .terminate-btn:hover {
@@ -150,6 +152,7 @@
             border-top: 1px solid var(--glass-border);
             display: flex;
             gap: 12px;
+            align-items: center;
         }
 
         .chat-input {
@@ -242,12 +245,14 @@
                 <h2><div class="status-dot"></div> AI Assistant</h2>
             </div>
             <div style="display: flex; gap: 16px; align-items: center;">
-                <button class="terminate-btn" onclick="terminateChat()" title="End Chat"></button>
                 <a href="/topup" class="topup-link">Reload Wallet &rarr;</a>
             </div>
         </div>
+        <div id="welcome-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 800; color: rgba(255, 255, 255, 0.05); pointer-events: none; z-index: 0; transition: opacity 0.3s ease;">
+            I am Jarvis
+        </div>
         
-        <div class="chat-messages" id="chat-messages">
+        <div class="chat-messages" id="chat-messages" style="position: relative; z-index: 1;">
             <!-- Messages will appear here -->
         </div>
         
@@ -256,6 +261,7 @@
         </div>
 
         <div class="chat-input-area">
+            <button class="terminate-btn" id="terminate-btn" onclick="terminateChat()" title="End Chat" style="display: none;"></button>
             <input type="text" id="chat-input" class="chat-input" placeholder="Type your message..." autocomplete="off">
             <button class="send-btn" id="send-btn" onclick="sendMessage()">
                 <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
@@ -284,7 +290,20 @@
                 appendMessageToDOM(msg.text, msg.sender);
             });
             scrollToBottom();
+            checkWelcomeOverlay();
         };
+
+        function checkWelcomeOverlay() {
+            const overlay = document.getElementById('welcome-overlay');
+            const termBtn = document.getElementById('terminate-btn');
+            if (chatHistory.length === 0) {
+                overlay.style.opacity = '1';
+                termBtn.style.display = 'none';
+            } else {
+                overlay.style.opacity = '0';
+                termBtn.style.display = 'block';
+            }
+        }
 
         function appendMessage(text, sender) {
             // Save to history
@@ -293,13 +312,19 @@
             
             appendMessageToDOM(text, sender);
             scrollToBottom();
+            checkWelcomeOverlay();
         }
 
         function appendMessageToDOM(text, sender) {
             const msgDiv = document.createElement('div');
             msgDiv.classList.add('message');
-            msgDiv.classList.add(sender === 'user' ? 'user-message' : 'system-message');
-            msgDiv.innerText = text;
+            if (sender === 'user') {
+                msgDiv.classList.add('user-message');
+                msgDiv.innerText = text; // Safe rendering for user input
+            } else {
+                msgDiv.classList.add('system-message');
+                msgDiv.innerHTML = text; // HTML rendering for AI tags
+            }
             messagesContainer.appendChild(msgDiv);
         }
 
@@ -351,9 +376,10 @@
                 sessionStorage.removeItem('chatHistory');
                 chatHistory = [];
                 messagesContainer.innerHTML = '';
-                appendMessageToDOM('Chat session terminated. History and authentication cleared.', 'system');
-                inputField.disabled = true;
-                sendBtn.disabled = true;
+                checkWelcomeOverlay();
+                inputField.disabled = false;
+                sendBtn.disabled = false;
+                inputField.focus();
             } catch (error) {
                 console.error("Error terminating session:", error);
             }
