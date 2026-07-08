@@ -5,11 +5,11 @@ from unittest.mock import patch, MagicMock
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from agents.orchestrator import execute_agent_turn
+from tools.payment_tools import pay_off_loan, activate_package
 
 def mock_generate_content(*args, **kwargs):
     prompt = str(kwargs.get('contents', ''))
     
-    # Handle the fact that system_instruction might be passed inside GenerateContentConfig
     config = kwargs.get('config')
     sys_inst = str(getattr(config, 'system_instruction', ''))
     
@@ -18,7 +18,10 @@ def mock_generate_content(*args, **kwargs):
     # 1. Router Agent Mock
     if "central routing agent" in sys_inst:
         if "renew" in prompt or "balance" in prompt or "loan" in prompt or "package" in prompt:
-            mock_resp.text = '{"intent": "BILLING"}'
+            if "activate" in prompt or "pay off" in prompt:
+                mock_resp.text = '{"intent": "PAYMENT"}'
+            else:
+                mock_resp.text = '{"intent": "BILLING"}'
         else:
             mock_resp.text = '{"intent": "GENERAL"}'
             
@@ -39,7 +42,6 @@ def mock_generate_content(*args, **kwargs):
         
     # 4. Billing Agent Mock
     elif "Billing Agent" in sys_inst:
-        # We can see if DB context injected by checking prompt
         if "wallet balance" in prompt:
             mock_resp.text = "Your current wallet balance is Rs. 0.00."
         elif "active loan" in prompt:
@@ -52,16 +54,32 @@ def mock_generate_content(*args, **kwargs):
     return mock_resp
 
 def run_multi_user_test():
-    # Patch all the client instances across the project to use the mock
     with patch('agents.router_agent.client') as mock_router, \
          patch('agents.general_agent.client') as mock_general, \
          patch('agents.auth_agent.client') as mock_auth, \
-         patch('agents.billing_agent.client') as mock_billing:
+         patch('agents.billing_agent.client') as mock_billing, \
+         patch('agents.payment_agent.client') as mock_payment:
              
         mock_router.models.generate_content.side_effect = mock_generate_content
         mock_general.models.generate_content.side_effect = mock_generate_content
         mock_auth.models.generate_content.side_effect = mock_generate_content
         mock_billing.models.generate_content.side_effect = mock_generate_content
+        
+        # Payment mock requires chat.send_message
+        mock_chat = MagicMock()
+        
+        def mock_send_message(user_text):
+            resp = MagicMock()
+            if "activate" in user_text:
+                result = activate_package("0777123456", "PKG_001") # Dummy call
+                resp.text = f"I have executed the transaction: {result}"
+            elif "pay off" in user_text:
+                result = pay_off_loan("0777333444", 159.00)
+                resp.text = f"I have executed the transaction: {result}"
+            return resp
+            
+        mock_chat.send_message.side_effect = mock_send_message
+        mock_payment.chats.create.return_value = mock_chat
         
         print("="*50)
         print("STARTING INTERACTIVE TEST FOR USER 1 (0777123456)")
@@ -81,11 +99,15 @@ def run_multi_user_test():
         print(f"\n[User 1]: {msg}")
         print(f"[System]: {execute_agent_turn(msg, u1)}")
         
-        msg = "Oops, my real NIC is 962441524V"
+        msg = "Oops, my number is 0777123456 and my real NIC is 962441524V"
         print(f"\n[User 1]: {msg}")
         print(f"[System]: {execute_agent_turn(msg, u1)}")
         
         msg = "What is my current wallet balance?"
+        print(f"\n[User 1]: {msg}")
+        print(f"[System]: {execute_agent_turn(msg, u1)}")
+        
+        msg = "I want to activate the Unlimited Blaster 1249 package."
         print(f"\n[User 1]: {msg}")
         print(f"[System]: {execute_agent_turn(msg, u1)}")
         
@@ -108,6 +130,10 @@ def run_multi_user_test():
         print(f"[System]: {execute_agent_turn(msg, u2)}")
         
         msg = "What package do I currently have?"
+        print(f"\n[User 2]: {msg}")
+        print(f"[System]: {execute_agent_turn(msg, u2)}")
+        
+        msg = "I want to pay off my loan of Rs. 159.00"
         print(f"\n[User 2]: {msg}")
         print(f"[System]: {execute_agent_turn(msg, u2)}")
 

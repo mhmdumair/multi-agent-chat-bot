@@ -7,6 +7,7 @@ from agents.router_agent import route_intent
 from agents.general_agent import handle_general_query
 from agents.auth_agent import extract_credentials
 from agents.billing_agent import handle_billing_query
+from agents.payment_agent import handle_payment_query
 from core.session import session_store
 from tools.billing_tools import verify_customer_identity
 
@@ -37,7 +38,8 @@ def execute_agent_turn(user_text: str, session_id: str = "local_user") -> str:
                         agent_response = handle_billing_query(pending_query, creds['phone'])
                         return f"Thank you. Your identity is verified for phone number {creds['phone']}.\n\n{agent_response}"
                     elif intent == "PAYMENT":
-                        return f"Thank you. Your identity is verified for phone number {creds['phone']}.\n\n[Mock Payment Agent]: Executing payment tools for '{pending_query}'..."
+                        agent_response = handle_payment_query(pending_query, creds['phone'])
+                        return f"Thank you. Your identity is verified for phone number {creds['phone']}.\n\n{agent_response}"
                     
                 return f"Thank you. Your identity is verified for phone number {creds['phone']}. How can I assist you with your billing or payments today?"
             else:
@@ -65,6 +67,6 @@ def execute_agent_turn(user_text: str, session_id: str = "local_user") -> str:
         if intent == "BILLING":
             return handle_billing_query(user_text, session['phone'])
         elif intent == "PAYMENT":
-            return "[Mock Payment Agent]: Identity Verified. Executing payment tools..."
+            return handle_payment_query(user_text, session['phone'])
 
     return "I'm not sure how to handle that request."

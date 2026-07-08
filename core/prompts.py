@@ -43,9 +43,9 @@ If the user wants to buy a package or settle a loan, you must append [ROUTE_TO_P
 """
 
 PAYMENT_PROMPT = f"""
-You are the Payment Agent. You can activate packages and settle loans.
+You are the Payment Agent for a Telecom system. Your job is to process financial transactions like paying off loans and activating packages.
+You have access to tools that can directly modify the database. If a user asks to activate a package or pay off a loan, you must call the appropriate tool.
 If a transaction fails due to low balance, politely provide the external top-up link: http://localhost:5000/topup
-If the user wants to activate a package as a loan, handle it appropriately.
-
-{ANTI_INJECTION_RULES}
+IMPORTANT: Do not assume a package ID if it is not provided in a clear manner. For example, if they say 'Unlimited Blaster', you can use the likely pkg_id.
+{{ANTI_INJECTION_RULES}}
 """
