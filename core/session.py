@@ -1,9 +1,18 @@
 import time
 
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 class SessionManager:
-    def __init__(self, timeout_minutes=5):
+    def __init__(self):
         self.sessions = {}
+        # Fetch from env, default to 30 mins
+        timeout_minutes = int(os.environ.get("SESSION_TIMEOUT_MINUTES", 30))
         self.timeout_seconds = timeout_minutes * 60
+        # Fetch from env, default to 6 (3 interactions)
+        self.chat_history_size = int(os.environ.get("CHAT_HISTORY_SIZE", 6))
 
     def get_session(self, session_id="local_user"):
         """
@@ -29,7 +38,8 @@ class SessionManager:
             'nic': None,
             'last_active': current_time,
             'awaiting_auth': False,
-            'pending_query': None
+            'pending_query': None,
+            'chat_history': []
         }
         self.sessions[session_id] = new_session
         return new_session
@@ -59,6 +69,31 @@ class SessionManager:
             self.sessions[session_id]['awaiting_auth'] = True
             self.sessions[session_id]['pending_query'] = pending_query
             self.update_activity(session_id)
+            
+    def add_to_history(self, session_id, role, content):
+        """Adds a message to the chat history and limits it based on config."""
+        if session_id in self.sessions:
+            history = self.sessions[session_id]['chat_history']
+            history.append({"role": role, "content": content})
+            if len(history) > self.chat_history_size:
+                history.pop(0)
+            self.update_activity(session_id)
+            
+    def get_history_string(self, session_id):
+        """Formats the chat history into a string for Gemini."""
+        if session_id not in self.sessions:
+            return "No previous conversation."
+            
+        history = self.sessions[session_id]['chat_history']
+        if not history:
+            return "No previous conversation."
+            
+        history_str = "--- PREVIOUS CONVERSATION CONTEXT ---\n"
+        for msg in history:
+            role = "User" if msg['role'] == "user" else "AI"
+            history_str += f"{role}: {msg['content']}\n"
+        history_str += "-------------------------------------\n"
+        return history_str
 
 # Singleton instance for the app to share
 session_store = SessionManager()

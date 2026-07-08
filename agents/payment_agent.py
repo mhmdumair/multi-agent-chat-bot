@@ -4,17 +4,24 @@ from google.genai import types
 from dotenv import load_dotenv
 from core.prompts import PAYMENT_PROMPT
 from tools.payment_tools import pay_off_loan, activate_package
+from tools.general_tools import get_full_catalog
+from core.session import session_store
+from core.logger import get_logger
+
+logger = get_logger("payment_agent")
 
 load_dotenv()
 
 client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
-def handle_payment_query(user_text: str, phone: str) -> str:
+def handle_payment_query(user_text: str, phone: str, session_id: str = "local_user") -> str:
     """
     Handles payment inquiries by using Gemini Function Calling to execute 
     transactional database tools.
     """
     try:
+        history_context = session_store.get_history_string(session_id)
+        
         # Wrap tools to automatically inject the authenticated phone number
         def tool_pay_off_loan(amount_to_pay: float) -> str:
             """Deducts the specified amount from the user's wallet to pay off an active loan."""
@@ -34,9 +41,20 @@ def handle_payment_query(user_text: str, phone: str) -> str:
             )
         )
         
-        response = chat.send_message(user_text)
+        history_context = session_store.get_history_string(session_id)
+        catalog = get_full_catalog()
+        
+        prompt_with_history = f"""{history_context}
+--- AVAILABLE PRODUCT CATALOG ---
+{catalog}
+---------------------------------
+
+User Request: {user_text}"""
+        logger.debug(f"[{session_id}] [PAYMENT_AGENT] Sending Prompt: {prompt_with_history}")
+        response = chat.send_message(f"[System: The user's verified phone number is {phone}]\n\n{prompt_with_history}")
+        logger.debug(f"[{session_id}] [PAYMENT_AGENT] Raw Response: {response.text}")
         return response.text
         
     except Exception as e:
-        print(f"Error handling payment query: {e}")
-        return "I apologize, but I am having trouble processing your payment request right now."
+        logger.error(f"[{session_id}] [PAYMENT_AGENT] Error handling payment query: {e}")
+        return "sorry Iam unavailable now"

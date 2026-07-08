@@ -1,6 +1,9 @@
 from core.database import get_db_connection
 import uuid
 import datetime
+from core.logger import get_logger
+
+logger = get_logger("payment_tools")
 
 def generate_txn_id():
     return "TXN-" + str(uuid.uuid4())[:8].upper()
@@ -45,15 +48,13 @@ def pay_off_loan(phone: str, amount_to_pay: float) -> str:
         new_loan = loan_due - amount
         new_has_loan = 1 if new_loan > 0 else 0
         
-        # Begin transaction
-        conn.start_transaction()
-        
         # Update connection
         update_query = """
         UPDATE connections 
         SET wallet_balance = %s, loan_amount_due = %s, has_active_loan = %s 
         WHERE phone = %s
         """
+        logger.debug(f"[PAYMENT_TOOLS] [DB_WRITE] {update_query.strip()} | params: ({new_wallet}, {new_loan}, {new_has_loan}, {phone})")
         cursor.execute(update_query, (new_wallet, new_loan, new_has_loan, phone))
         
         # Insert transaction record
@@ -63,6 +64,7 @@ def pay_off_loan(phone: str, amount_to_pay: float) -> str:
         VALUES (%s, %s, %s, %s, %s)
         """
         desc = f"Loan repayment of Rs. {amount:.2f}"
+        logger.debug(f"[PAYMENT_TOOLS] [DB_WRITE] {insert_txn.strip()} | params: ({txn_id}, {phone}, {amount}, 'LOAN_REPAYMENT', '{desc}')")
         cursor.execute(insert_txn, (txn_id, phone, amount, 'LOAN_REPAYMENT', desc))
         
         conn.commit()
@@ -124,14 +126,13 @@ def activate_package(phone: str, pkg_id: str) -> str:
                 
         new_sms = int(user['current_sms_count'] or 0) + int(pkg['sms_count'])
         
-        conn.start_transaction()
-        
         # Update connections
         update_conn = """
         UPDATE connections 
         SET wallet_balance = %s, current_data_gb = %s, current_voice_mins = %s, current_sms_count = %s
         WHERE phone = %s
         """
+        logger.debug(f"[PAYMENT_TOOLS] [DB_WRITE] {update_conn.strip()} | params: ({new_wallet}, {new_data}, {new_voice}, {new_sms}, {phone})")
         cursor.execute(update_conn, (new_wallet, new_data, new_voice, new_sms, phone))
         
         # Insert subscription

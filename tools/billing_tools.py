@@ -4,6 +4,9 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.database import get_db_connection
+from core.logger import get_logger
+
+logger = get_logger("billing_tools")
 
 def verify_customer_identity(phone: str, nic: str) -> bool:
     """Checks the database to ensure the provided phone number is mapped to the provided NIC."""
@@ -19,6 +22,7 @@ def verify_customer_identity(phone: str, nic: str) -> bool:
             JOIN customers c ON con.nic = c.nic
             WHERE con.phone = %s AND c.nic = %s
         """
+        logger.debug(f"[BILLING_TOOLS] [SQL_QUERY] {query.strip()} | params: ({phone}, {nic})")
         cursor.execute(query, (phone, nic))
         result = cursor.fetchone()
         return result is not None
@@ -68,8 +72,10 @@ def check_balances_and_loans(phone: str) -> str:
             FROM connections 
             WHERE phone = %s
         """
+        logger.debug(f"[BILLING_TOOLS] [SQL_QUERY] {query.strip()} | params: ({phone},)")
         cursor.execute(query, (phone,))
         result = cursor.fetchone()
+        logger.debug(f"[BILLING_TOOLS] [DB_READ] check_balances_and_loans returned {bool(result)}")
         if result:
             status = f"Account Type: {result['type']}\n"
             status += f"Wallet Balance: Rs. {result['wallet_balance']}\n"
@@ -145,6 +151,68 @@ def view_auto_renew_failures(phone: str) -> str:
         return failures
     except Exception as e:
         return f"Error fetching auto-renew failures: {str(e)}"
+    finally:
+        cursor.close()
+        conn.close()
+
+def view_transaction_history(phone: str) -> str:
+    """Pulls the history of top-ups and payments."""
+    conn = get_db_connection()
+    if not conn:
+        return "System Error: Cannot connect to database."
+        
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+            SELECT txn_id, amount, type, description, processed_at 
+            FROM transaction_history 
+            WHERE phone = %s 
+            ORDER BY processed_at DESC LIMIT 5
+        """
+        logger.debug(f"[BILLING_TOOLS] [SQL_QUERY] {query.strip()} | params: ({phone},)")
+        cursor.execute(query, (phone,))
+        results = cursor.fetchall()
+        logger.debug(f"[BILLING_TOOLS] [DB_READ] view_transaction_history returned {len(results)} rows")
+        
+        if not results:
+            return "No previous transaction history found."
+            
+        history = "Recent Transactions:\n"
+        for r in results:
+            history += f"- [{r['processed_at']}] {r['type']}: Rs. {r['amount']} ({r['description']})\n"
+        return history
+    except Exception as e:
+        return f"Error fetching transactions: {str(e)}"
+    finally:
+        cursor.close()
+        conn.close()
+
+def view_active_vas(phone: str) -> str:
+    """Fetches the user's active Value Added Services (VAS) and their monthly charges."""
+    conn = get_db_connection()
+    if not conn:
+        return "System Error: Cannot connect to database."
+        
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+            SELECT a.service_id, s.service_name, s.monthly_rental, a.subscribed_date 
+            FROM active_services a
+            JOIN additional_services s ON a.service_id = s.service_id
+            WHERE a.phone = %s 
+        """
+        cursor.execute(query, (phone,))
+        results = cursor.fetchall()
+        
+        if not results:
+            return "No active Value Added Services (VAS) on this account."
+            
+        vas_list = "Active Value Added Services (VAS):\n"
+        for r in results:
+            vas_list += f"- {r['service_name']} | Charged Rs. {r['monthly_rental']}/month | Subscribed on: {r['subscribed_date']}\n"
+        return vas_list
+    except Exception as e:
+        return f"Error fetching active VAS: {str(e)}"
     finally:
         cursor.close()
         conn.close()
