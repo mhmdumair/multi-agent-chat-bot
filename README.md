@@ -1,24 +1,19 @@
 # 🛰️ Dialog Telecom Multi-Agent Customer Care AI System
 
-An enterprise-grade customer care AI assistant built with **Google's Agent Development Kit (ADK)** and **Gemini 2.5 Flash**. The system implements an **Intent Routing with Dynamic State Machine Handoff** architecture, connecting directly to a local **MySQL** database cluster to manage account audits, package activations, automated subscription renewals, and emergency credit tracking.
+An enterprise-grade customer care AI assistant built with **Google's Agent Development Kit (ADK)** and **Gemini 2.5 Flash**. The system implements an ultra-low-latency **Zero-Shot Tag-Based Handoff** architecture, connecting directly to a local **MySQL** database cluster to manage account audits, package activations, automated subscription renewals, and emergency credit tracking.
 
 ---
 
-## 🏗️ 1. Core Architecture (Multi-Agent Structure)
+## 🏗️ 1. Core Architecture (Zero-Shot Multi-Agent Structure)
 
-This system abandons the traditional, monolithic "single-chatbot" approach in favor of a **Multi-Agent Orchestration Blueprint**. By distributing responsibilities among isolated, specialized agents, the system achieves lower latency, greater factual accuracy, and hardened security boundaries.
+This system abandons the traditional, monolithic "single-chatbot" approach in favor of a **Multi-Agent Orchestration Blueprint**. By distributing responsibilities among isolated, specialized agents, the system achieves lower latency, greater factual accuracy, and hardened security boundaries. To optimize for speed, the architecture uses a **Zero-Shot Tag-Based Routing** protocol, cutting API overhead by 50% compared to traditional intent classifiers.
 
-### Architecture Overview
-The system workflow, routing pipeline, and agent switching logic are visually mapped out in the architectural diagram:
-
-![System Architecture](docs/architecture_diagram.png)
-
-### 🧠 Intent Detection, Dynamic Switching, and Guardrails
-1. **The Triage Router:** Every incoming message is first parsed by a central router running at a strict `temperature=0.0`. It maps the natural language text into a structured JSON payload containing an `intent` classification (`BILLING`, `PAYMENT`, or `GENERAL`).
-2. **The Principle of Least Privilege:** 
-   * **Billing Agent:** Connected via a read-only database user profile. It cannot execute transactions or modify accounting state flags. If a customer asks it to activate a plan, it politely declines and emits a handoff token.
-   * **Payment Agent:** Granted write access to required fields. It holds a **Hard Security Guardrail Block**: if a connection profile has an unpaid credit loan flag, it automatically halts new package provisioning until the debt is cleared.
-3. **Mid-System Session Handoff:** The runtime orchestrator actively monitors the response streams. When an agent appends a transition token (like `[ROUTE_TO_PAYMENT]`), the system tears down the active context and dynamically activates the target agent mid-session.
+### 🧠 Zero-Shot Routing, Dynamic Switching, and Guardrails
+1. **The Intelligent Front Door (General Agent):** Every incoming message hits the General Agent first. If the query is general (e.g., "What are your packages?"), it answers natively in a single API call. 
+2. **Tag-Based Handoff:** If the query requires private database access (e.g., "What is my balance?"), the General Agent outputs a hidden string tag (`[ROUTE_TO_BILLING]`). The orchestrator catches this tag, strips it invisibly, and dynamically summons the correct specialist agent mid-session.
+3. **The Principle of Least Privilege:** 
+   * **Billing Agent:** Connected via a read-only database user profile. It cannot execute transactions or modify accounting state flags.
+   * **Payment Agent:** Granted write access to required fields. It holds a **Hard Security Guardrail Block**: if a connection profile has an unpaid credit loan flag, it automatically halts new package provisioning until the debt is cleared. It can also proactively offer emergency data loans.
 
 ---
 
@@ -127,10 +122,14 @@ Multi-agent-chat-bot/
 │   ├── billing_tools.py        # Read-Only functions (SELECT queries for billing data)
 │   └── payment_tools.py        # Transactional functions (UPDATE/INSERT queries for payments)
 │
-└── agents/                     # 🤖 AI model definitions and orchestrator
-    ├── __init__.py
-    ├── router_agent.py         # Zero-temperature intent classifier
-    └── orchestrator.py         # Manages agent loops and session handoffs
+├── agents/                     # 🤖 AI model definitions and orchestrator
+│   ├── __init__.py
+│   ├── general_agent.py        # Acts as the front door and router
+│   └── orchestrator.py         # Manages agent loops, tag parsing, and session handoffs
+│
+└── web_simulator/              # 🌐 Flask backend and Vanilla JS frontend
+    ├── app.py                  # API endpoints and server configuration
+    └── templates/              # HTML/CSS/JS UI files
 ```
 
 ### File Responsibilities
@@ -138,8 +137,7 @@ Multi-agent-chat-bot/
 * **`core/prompts.py`**: Centralizes long system instructions. Storing them here keeps agent code clean and easy to read.
 * **`tools/billing_tools.py`**: Contains functions to securely query cellular metrics. Uses read-only database connections.
 * **`tools/payment_tools.py`**: Houses transactional business functions. Enforces debt rules and handles updates and inserts.
-* **`agents/router_agent.py`**: Uses Gemini structured outputs to quickly classify user queries into intents.
-* **`agents/orchestrator.py`**: The system kernel. Binds the appropriate tools to the active agent, manages the conversational state, and triggers handoffs based on target tokens.
+* **`agents/orchestrator.py`**: The system kernel. Binds the appropriate tools to the active agent, manages the conversational state, parses routing tags, and safely handles authentication barriers.
 
 ---
 
@@ -159,3 +157,26 @@ The system uses tools to bridge natural language prompts with your live local My
 * **`top_up_wallet(phone, amount, payment_source)`**: Credits money to a customer's `wallet_balance` and records a ledger transaction inside `transaction_history`.
 * **`pay_off_loan(phone, payment_source)`**: Settles active emergency credit lines, resets debt to `0.00`, sets `has_active_loan` to `FALSE`, and logs a settlement transaction.
 * **`activate_package(phone, pkg_id)`**: Checks for debt locks first. If `has_active_loan` is true, it halts the operation and requests a loan settlement. If false, it verifies wallet funds, updates balances, adds new network quotas, and registers a row inside `subscriptions`.
+* **`activate_package_on_loan(phone, pkg_id)`**: Provisions a data package on credit for users with 0 loan balance but insufficient funds.
+
+---
+
+## 🌐 5. Web Simulator & API Layer
+
+The project includes a fully functional, glassmorphism-themed frontend and a robust backend server to test the multi-agent system locally.
+
+### 🖥️ Flask Backend (`web_simulator/app.py`)
+The backend is built with Python's Flask framework and serves two core purposes: rendering the UI and exposing RESTful APIs for the frontend to communicate with the Orchestrator.
+
+**Core Routes:**
+1. **`GET /`**: Renders the main Chat Assistant UI (`index.html`).
+2. **`GET /topup`**: Renders the standalone Reload Wallet UI (`topup.html`).
+3. **`POST /chat`**: The primary API endpoint. Receives a JSON payload containing the user's message and session ID. It pipes the message into `orchestrator.execute_agent_turn()` and returns the dynamically generated AI response (which includes HTML formatting and attribution tags) back to the frontend.
+4. **`POST /api/topup`**: An external-style API endpoint to simulate online reloads. Receives a Phone Number and Amount, validating it via standard DB queries and invoking the `top_up_wallet` tool logic directly without LLM intervention.
+5. **`POST /end_session`**: Clears the server-side session cache, effectively logging the user out and wiping conversation memory.
+
+### 🎨 Chat Interface (`web_simulator/templates/index.html`)
+The frontend is a lightweight, dependency-free Vanilla HTML/CSS/JS application.
+* **Client-Side Storage**: It generates a unique `session_id` and stores it in the browser's `sessionStorage`. This ensures that even if you refresh the page, your conversation context is preserved with the backend.
+* **Dynamic Rendering**: As the Orchestrator returns responses, the JavaScript dynamically renders the HTML payload. This allows the AI to output bold text, bulleted lists, and line breaks seamlessly.
+* **Watermark Branding**: Features a fading "I am Jarvis" watermark that disappears once the user begins typing, providing a premium aesthetic.
