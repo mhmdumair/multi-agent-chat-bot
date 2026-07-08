@@ -26,3 +26,10 @@
 - [x] Built an Auth Extractor (`agents/auth_agent.py`) that uses a strict JSON schema to intelligently pull a phone and NIC from user inputs.
 - [x] Upgraded `agents/orchestrator.py` to act as a master security gatekeeper. Blocks all unauthenticated `BILLING` and `PAYMENT` queries until identity verification passes.
 - [x] Tested authentication and timeout logic via `tests/test_session.py`. (Output verified: successfully blocked unauthenticated queries, successfully verified valid credentials, and successfully expired session upon simulated 6-minute inactivity).
+
+## Phase 5: Billing Agent Tools (Read-Only)
+- [x] Wrote `get_customer_profile`, `check_balances_and_loans`, `view_subscription_history`, and `view_auto_renew_failures` in `tools/billing_tools.py` using `SELECT` SQL queries.
+- [x] Verified all string generation by testing live queries against dummy MySQL data via `tests/test_billing_tools.py`.
+- [x] Built `agents/billing_agent.py` to inject database context into Gemini.
+- [x] Upgraded `agents/orchestrator.py` to automatically execute a user's pending question immediately after they pass the NIC check.
+- [x] Wrote a complete offline LLM mock script (`tests/test_interactive_session.py`) to bypass the Gemini free tier 20/day limit, perfectly proving multi-user isolation, credential rejection, and context injection.

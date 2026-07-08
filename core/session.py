@@ -28,7 +28,8 @@ class SessionManager:
             'phone': None,
             'nic': None,
             'last_active': current_time,
-            'awaiting_auth': False
+            'awaiting_auth': False,
+            'pending_query': None
         }
         self.sessions[session_id] = new_session
         return new_session
@@ -52,10 +53,11 @@ class SessionManager:
             self.sessions[session_id]['awaiting_auth'] = False
             self.update_activity(session_id)
             
-    def set_awaiting_auth(self, session_id="local_user"):
-        """Flags the session as currently waiting for auth credentials"""
+    def set_awaiting_auth(self, session_id="local_user", pending_query=None):
+        """Flags the session as currently waiting for auth credentials and stores original query."""
         if session_id in self.sessions:
             self.sessions[session_id]['awaiting_auth'] = True
+            self.sessions[session_id]['pending_query'] = pending_query
             self.update_activity(session_id)
 
 # Singleton instance for the app to share
