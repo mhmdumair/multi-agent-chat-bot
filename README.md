@@ -8,6 +8,8 @@ An enterprise-grade customer care AI assistant built with **Google's Agent Devel
 
 This system abandons the traditional, monolithic "single-chatbot" approach in favor of a **Multi-Agent Orchestration Blueprint**. By distributing responsibilities among isolated, specialized agents, the system achieves lower latency, greater factual accuracy, and hardened security boundaries. To optimize for speed, the architecture uses a **Zero-Shot Tag-Based Routing** protocol, cutting API overhead by 50% compared to traditional intent classifiers.
 
+![System Architecture](docs/architecture_diagram.png)
+
 ### 🧠 Zero-Shot Routing, Dynamic Switching, and Guardrails
 1. **The Intelligent Front Door (General Agent):** Every incoming message hits the General Agent first. If the query is general (e.g., "What are your packages?"), it answers natively in a single API call. 
 2. **Tag-Based Handoff:** If the query requires private database access (e.g., "What is my balance?"), the General Agent outputs a hidden string tag (`[ROUTE_TO_BILLING]`). The orchestrator catches this tag, strips it invisibly, and dynamically summons the correct specialist agent mid-session.
