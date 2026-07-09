@@ -39,7 +39,8 @@ class SessionManager:
             'last_active': current_time,
             'awaiting_auth': False,
             'pending_query': None,
-            'chat_history': []
+            'chat_history': [],
+            'cached_profile': None
         }
         self.sessions[session_id] = new_session
         return new_session
@@ -53,6 +54,11 @@ class SessionManager:
         """Wipes the session data to force a restart/re-authentication."""
         if session_id in self.sessions:
             del self.sessions[session_id]
+            
+    def set_cached_profile(self, session_id, profile_data):
+        """Caches the profile data string for the duration of the session."""
+        if session_id in self.sessions:
+            self.sessions[session_id]['cached_profile'] = profile_data
             
     def set_authenticated(self, session_id, phone, nic):
         """Marks the session as authenticated and stores verified identity."""

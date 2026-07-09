@@ -8,8 +8,14 @@ from core.logger import get_logger
 
 logger = get_logger("general_tools")
 
+_cached_catalog = None
+
 def get_full_catalog() -> str:
     """Fetches the complete catalog of packages and services from the database."""
+    global _cached_catalog
+    if _cached_catalog is not None:
+        return _cached_catalog
+
     conn = get_db_connection()
     if not conn:
         logger.error("[GENERAL_TOOLS] Database connection error in get_full_catalog")
@@ -37,6 +43,7 @@ def get_full_catalog() -> str:
         for s in services:
             catalog_str += f"- {s['service_name']} (ID: {s['service_id']}) | Category: {s['category']} | Rs. {s['monthly_rental']}/month\n"
             
+        _cached_catalog = catalog_str
         return catalog_str
     except Exception as e:
         return f"Error fetching catalog: {str(e)}"

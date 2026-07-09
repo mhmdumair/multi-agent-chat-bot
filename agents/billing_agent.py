@@ -28,7 +28,12 @@ def handle_billing_query(user_text: str, phone: str, session_id: str = "local_us
     """
     try:
         # 1. Fetch live database context
-        profile_data = get_customer_profile(phone)
+        session = session_store.get_session(session_id)
+        profile_data = session.get('cached_profile')
+        if not profile_data:
+            profile_data = get_customer_profile(phone)
+            session_store.set_cached_profile(session_id, profile_data)
+            
         balance_data = check_balances_and_loans(phone)
         sub_history = view_subscription_history(phone)
         renew_failures = view_auto_renew_failures(phone)
